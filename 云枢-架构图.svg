@@ -1,0 +1,52 @@
+<svg viewBox="0 0 680 456" width="680" xmlns="http://www.w3.org/2000/svg" role="img" style="font-family:'Microsoft YaHei','PingFang SC',-apple-system,sans-serif">
+<title>云枢知识库客服智能体四层架构</title>
+<desc>接口层、编排层、能力层、模型与数据层，含转人工兜底出口。</desc>
+<rect width="680" height="456" fill="#ffffff"/>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M2 1L8 5L2 9" fill="none" stroke="#888780" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</marker>
+</defs>
+
+<rect x="250" y="40" width="180" height="44" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/>
+<text x="340" y="62" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="500" fill="#2C2C2A">用户 / 客户端</text>
+
+<line x1="340" y1="84" x2="340" y2="102" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+<rect x="40" y="104" width="600" height="56" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="60" y="126" dominant-baseline="central" font-size="14" font-weight="500" fill="#0C447C">接口层 · FastAPI</text>
+<text x="60" y="145" dominant-baseline="central" font-size="12" fill="#185FA5">POST /api/chat · GET /health · POST /api/kb/reload　|　Pydantic 请求与响应校验</text>
+
+<line x1="340" y1="160" x2="340" y2="180" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+<rect x="40" y="182" width="600" height="68" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/>
+<text x="60" y="203" dominant-baseline="central" font-size="14" font-weight="500" fill="#3C3489">编排层 · ReAct 循环</text>
+<text x="60" y="222" dominant-baseline="central" font-size="12" fill="#534AB7">思考 → 选工具 → 执行 → 观察 → 再思考</text>
+<text x="60" y="239" dominant-baseline="central" font-size="12" fill="#534AB7">最大步数截断　·　grounded / needs_human　·　三条件转人工</text>
+
+<path d="M190 250 L186 270" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M490 250 L494 270" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+<rect x="40" y="272" width="290" height="72" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="58" y="293" dominant-baseline="central" font-size="13" font-weight="500" fill="#0C447C">能力层 · 工具</text>
+<text x="58" y="312" dominant-baseline="central" font-size="12" fill="#185FA5">知识库检索 · 订单查询 · 工单创建</text>
+<text x="58" y="330" dominant-baseline="central" font-size="12" fill="#185FA5">JSON Schema 声明 + 服务端二次校验</text>
+
+<rect x="350" y="272" width="290" height="72" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="368" y="293" dominant-baseline="central" font-size="13" font-weight="500" fill="#0C447C">能力层 · 检索</text>
+<text x="368" y="312" dominant-baseline="central" font-size="12" fill="#185FA5">标题分块 → TF-IDF 哈希向量</text>
+<text x="368" y="330" dominant-baseline="central" font-size="12" fill="#185FA5">余弦相似度 + 关键词覆盖率加权</text>
+
+<path d="M185 344 L185 366" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M495 344 L495 366" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+<rect x="40" y="368" width="290" height="68" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/>
+<text x="58" y="389" dominant-baseline="central" font-size="13" font-weight="500" fill="#2C2C2A">模型层 · 统一 LLM 协议</text>
+<text x="58" y="408" dominant-baseline="central" font-size="12" fill="#5F5E5A">Ollama / vLLM / DeepSeek</text>
+<text x="58" y="425" dominant-baseline="central" font-size="12" fill="#5F5E5A">仅改环境变量，业务代码零改动</text>
+
+<rect x="350" y="368" width="290" height="68" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/>
+<text x="368" y="389" dominant-baseline="central" font-size="13" font-weight="500" fill="#2C2C2A">数据 · 索引与业务系统</text>
+<text x="368" y="408" dominant-baseline="central" font-size="12" fill="#5F5E5A">知识库索引 · 订单 / 工单（可 mock）</text>
+<text x="368" y="425" dominant-baseline="central" font-size="12" fill="#5F5E5A">阈值 = 命中题与无关题分数中点</text>
+</svg>

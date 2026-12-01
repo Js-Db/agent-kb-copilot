@@ -1,0 +1,30 @@
+# 构建上下文瘦身：这些目录进不了镜像，但会被传给 docker daemon
+# 没有这个文件时，build context 会把 66MB 的 .venv 一起传过去
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+pytest-cache-files-*/
+
+# 密钥与本地配置：镜像里不接受 .env，配置一律运行时注入
+.env
+.env.local
+
+# 运行时产物
+.index/
+.chroma/
+/data/
+app/data/tickets.jsonl
+
+# 编辑器与文档草稿
+.idea/
+.vscode/
+.DS_Store
+*.md.bak
+
+# 测试与评测（运行时不依赖）
+tests/
+eval/
+docs/

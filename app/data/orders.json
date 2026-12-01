@@ -1,0 +1,32 @@
+[
+  {
+    "order_id": "SO202611001",
+    "customer": "青岛海创智能装备有限公司",
+    "plan": "专业版",
+    "amount": 12800.0,
+    "status": "已发货",
+    "logistics": "顺丰 SF7382910384，预计 12-02 送达",
+    "paid_at": "2026-11-24 10:12:33",
+    "refund_deadline": "2026-12-01"
+  },
+  {
+    "order_id": "SO202611002",
+    "customer": "潍坊恒达新材料有限公司",
+    "plan": "旗舰版",
+    "amount": 28000.0,
+    "status": "待支付",
+    "logistics": "未发货",
+    "paid_at": "",
+    "refund_deadline": "支付后 7 日内"
+  },
+  {
+    "order_id": "SO202610018",
+    "customer": "烟台蓝海供应链有限公司",
+    "plan": "基础版",
+    "amount": 6800.0,
+    "status": "已完成",
+    "logistics": "已签收",
+    "paid_at": "2026-10-18 09:03:11",
+    "refund_deadline": "2026-10-25（已过期）"
+  }
+]

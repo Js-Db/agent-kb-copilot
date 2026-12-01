@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>云枢知识库客服智能体 · 演示</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --panel:#ffffff; --line:#e3e6eb; --ink:#1b1f24; --sub:#6b7280;
+    --brand:#2f5bd8; --brand-soft:#eef2ff; --ok:#0f8a5f; --warn:#b4690e;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;}
+  .wrap{max-width:920px;margin:0 auto;padding:24px 20px 64px;}
+  header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px;}
+  h1{font-size:20px;margin:0;letter-spacing:.2px;}
+  .meta{font-size:12px;color:var(--sub);}
+  .meta b{color:var(--ink);font-weight:600;}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:14px;}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+  .chip{font-size:12.5px;padding:6px 12px;border:1px solid var(--line);background:#fff;border-radius:999px;
+    cursor:pointer;color:#374151;}
+  .chip:hover{border-color:var(--brand);color:var(--brand);background:var(--brand-soft);}
+  .log{margin-top:16px;display:flex;flex-direction:column;gap:14px;}
+  .msg{display:flex;flex-direction:column;gap:6px;}
+  .role{font-size:12px;color:var(--sub);font-weight:600;letter-spacing:.4px;}
+  .bubble{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;
+    white-space:pre-wrap;line-height:1.72;font-size:14.5px;}
+  .msg.user .bubble{background:var(--brand-soft);border-color:#d9e2ff;}
+  .facts{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px;}
+  .tag{font-size:11.5px;padding:3px 9px;border-radius:6px;border:1px solid var(--line);color:var(--sub);}
+  .tag.ok{color:var(--ok);border-color:#bfe6d5;background:#f1fbf6;}
+  .tag.warn{color:var(--warn);border-color:#f2e0c2;background:#fdf7ec;}
+  .cites{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px;}
+  .cite{font-size:12.5px;color:#4b5563;line-height:1.65;margin:4px 0;}
+  .cite b{color:var(--ink);}
+  form{display:flex;gap:10px;margin-top:18px;}
+  input{flex:1;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font-size:14.5px;outline:none;background:#fff;}
+  input:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(47,91,216,.12);}
+  button{padding:12px 20px;border:none;border-radius:10px;background:var(--brand);color:#fff;font-size:14.5px;cursor:pointer;}
+  button:disabled{opacity:.55;cursor:default;}
+  .hint{font-size:12px;color:var(--sub);margin-top:10px;line-height:1.7;}
+  code{background:#eef1f5;padding:1px 5px;border-radius:4px;font-size:12px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>云枢知识库客服智能体</h1>
+    <span class="meta">后端 <b id="provider">…</b> · 向量库 <b id="backend">…</b> · 片段 <b id="chunks">…</b></span>
+  </header>
+  <div class="card">
+    <div class="role">试试这些问题</div>
+    <div class="chips" id="samples"></div>
+    <div class="hint">
+      · 知识库类问题会走 RAG 检索并带引用；订单类会调用业务工具；<br />
+      · 知识库答不上来时，Agent 会自动创建工单转人工（看 <code>needs_human</code> 标记）。
+    </div>
+  </div>
+
+  <form id="f">
+    <input id="q" placeholder="输入你的问题，例如：退款要扣手续费吗" autocomplete="off" />
+    <button id="send">发送</button>
+  </form>
+
+  <div class="log" id="log"></div>
+</div>
+
+<script>
+const SAMPLES = [
+  "专业版一年多少钱？",
+  "退款要扣手续费吗",
+  "成员上限是多少人",
+  "API 报 429 怎么处理",
+  "帮我查订单 SO202611001 的物流",
+  "我要投诉，转人工",
+  "火星殖民地的报销流程是什么"
+];
+const sessionId = "web-" + Math.random().toString(36).slice(2, 8);
+const $ = (s) => document.querySelector(s);
+
+const samplesBox = $("#samples");
+SAMPLES.forEach((s) => {
+  const b = document.createElement("button");
+  b.className = "chip";
+  b.type = "button";
+  b.textContent = s;
+  b.onclick = () => { $("#q").value = s; $("#f").requestSubmit(); };
+  samplesBox.appendChild(b);
+});
+
+async function loadHealth() {
+  try {
+    const r = await fetch("/health");
+    const d = await r.json();
+    $("#provider").textContent = d.provider;
+    $("#backend").textContent = d.backend;
+    $("#chunks").textContent = d.chunks;
+  } catch (e) { /* 忽略：后端未启动时前端不阻塞 */ }
+}
+loadHealth();
+
+// 极简 Markdown 渲染：先转义再替换，只支持模型常用的 **加粗** / 短横线列表 / 换行。
+// 不引第三方库——演示页的价值是「零构建」，多一个依赖就多一次加载失败的可能。
+function renderText(raw) {
+  const esc = String(raw)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+  return esc
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/^[-*]\s+(.+)$/gm, "· $1")
+    .replace(/\n/g, "<br>");
+}
+
+function addMsg(role, text, extra = {}) {
+  const wrap = document.createElement("div");
+  wrap.className = "msg " + (role === "user" ? "user" : "bot");
+  const label = document.createElement("div");
+  label.className = "role";
+  label.textContent = role === "user" ? "客户" : "智能体";
+  const bubble = document.createElement("div");
+  bubble.className = "bubble";
+  bubble.innerHTML = renderText(text);
+  wrap.append(label, bubble);
+
+  if (extra.meta) {
+    const facts = document.createElement("div");
+    facts.className = "facts";
+    extra.meta.forEach((m) => {
+      const t = document.createElement("span");
+      t.className = "tag " + (m.ok ? "ok" : "warn");
+      t.textContent = m.text;
+      facts.appendChild(t);
+    });
+    wrap.appendChild(facts);
+  }
+  if (extra.citations && extra.citations.length) {
+    const box = document.createElement("div");
+    box.className = "cites";
+    extra.citations.forEach((c, i) => {
+      const d = document.createElement("div");
+      d.className = "cite";
+      d.innerHTML = `<b>[${i + 1}] ${c.title}</b>（相似度 ${Number(c.score).toFixed(3)}）`;
+      box.appendChild(d);
+    });
+    wrap.appendChild(box);
+  }
+  $("#log").appendChild(wrap);
+  window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+}
+
+$("#f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const q = $("#q").value.trim();
+  if (!q) return;
+  $("#q").value = "";
+  $("#send").disabled = true;
+  addMsg("user", q);
+  const pending = document.createElement("div");
+  pending.className = "msg bot";
+  pending.innerHTML = '<div class="role">智能体</div><div class="bubble">思考中…</div>';
+  $("#log").appendChild(pending);
+
+  try {
+    const r = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: q, session_id: sessionId }),
+    });
+    const d = await r.json();
+    pending.remove();
+    if (!r.ok) { addMsg("bot", "接口报错：" + (d.detail || r.status)); return; }
+    const meta = [
+      { text: `步数 ${d.steps}`, ok: true },
+      { text: `${d.latency_ms.toFixed(1)} ms`, ok: true },
+      { text: d.grounded ? "有依据" : "无依据", ok: d.grounded },
+      { text: d.needs_human ? "建议转人工" : "可直接答复", ok: !d.needs_human },
+    ];
+    // 同名工具调用可能有多次（模型分两轮检索），合并成「工具 kb_search ×2」更清楚
+    const toolCount = {};
+    d.tool_trace.forEach((t) => {
+      const item = (toolCount[t.name] = toolCount[t.name] || { n: 0, ok: true });
+      item.n += 1;
+      item.ok = item.ok && t.ok;
+    });
+    Object.entries(toolCount).forEach(([name, v]) =>
+      meta.push({ text: v.n > 1 ? `工具 ${name} ×${v.n}` : `工具 ${name}`, ok: v.ok })
+    );
+    addMsg("bot", d.answer, { meta, citations: d.citations });
+  } catch (err) {
+    pending.remove();
+    addMsg("bot", "网络异常：" + err.message);
+  } finally {
+    $("#send").disabled = false;
+    $("#q").focus();
+  }
+});
+</script>
+</body>
+</html>

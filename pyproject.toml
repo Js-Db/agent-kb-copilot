@@ -1,0 +1,46 @@
+[project]
+name = "agent-kb-copilot"
+version = "0.4.0"
+description = "企业私有知识库客服智能体（RAG + Tool Calling + FastAPI），可跑通的 AI 应用/Agent 岗项目"
+readme = "README.md"
+requires-python = ">=3.10"
+
+# ---- 依赖最小化原则：每一行都必须能在面试里说清"为什么需要它" ----
+dependencies = [
+  # Web 框架：把 Agent 包成 HTTP 服务，JD「接口开发 / 工程化落地」
+  "fastapi>=0.110",
+  # ASGI 服务器：真正把 FastAPI 跑起来的进程，Docker 里也用它启动
+  "uvicorn>=0.27",
+  # 异步 HTTP 客户端：调用大模型 / 向量化接口（OpenAI 兼容协议）
+  "httpx>=0.26",
+  # 数据校验 + 配置模型：请求体校验、响应结构约束、类型安全
+  "pydantic>=2.6",
+  # 从 .env 读配置：密钥不进代码、不进镜像
+  "pydantic-settings>=2.2",
+  # 向量运算：余弦相似度批量计算（自定义轻量向量库的底座）
+  "numpy>=1.26",
+]
+
+[project.optional-dependencies]
+# 生产可选：真正的向量数据库。默认用 numpy 版，装了它才启用
+chroma = ["chromadb>=0.4.22"]
+# 测试：单元测试 + 异步用例 + 覆盖率
+test = [
+  "pytest>=8.0",
+  "pytest-asyncio>=0.23",
+  "pytest-cov>=4.1",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning"]
